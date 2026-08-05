@@ -1,0 +1,258 @@
+// GibiTrack — schema de dados
+// Ver /Users/lucaswatanabe/.claude/plans/structured-bouncing-wand.md para o
+// raciocínio por trás da separação Series (obra) / Edition (edição catalogada).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Autenticação (NextAuth / Auth.js Prisma Adapter) ───────────────────────
+
+model User {
+  id           String    @id @default(cuid())
+  name         String?
+  email        String    @unique
+  passwordHash String?
+  image        String?
+  emailVerified DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  authenticators Authenticator[]
+  collection    UserComic[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Authenticator {
+  credentialID         String  @unique
+  userId               String
+  providerAccountId    String
+  credentialPublicKey  String
+  counter              Int
+  credentialDeviceType String
+  credentialBackedUp   Boolean
+  transports           String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, credentialID])
+}
+
+// ─── Domínio: catálogo de HQs ────────────────────────────────────────────────
+
+enum CollectionStatus {
+  WANTS // Deseja
+  OWNS // Tem
+  OWNS_READ // Tem e leu
+}
+
+enum ComicFormat {
+  SINGLE_ISSUE // HQ mensal / grampo
+  TRADE_PAPERBACK // encadernado
+  HARDCOVER // capa dura
+  BOX_SET
+  DIGITAL
+  WEBCOMIC
+  MANGA_TANKOBON
+  ONE_SHOT
+  SPECIAL
+  OTHER
+}
+
+enum SeriesStatus {
+  ONGOING
+  COMPLETED
+  ONE_SHOT
+  CANCELLED
+  UNKNOWN
+}
+
+enum CreatorRole {
+  WRITER
+  ARTIST
+  PENCILER
+  INKER
+  COLORIST
+  LETTERER
+  COVER_ARTIST
+  EDITOR
+  CREATOR
+  OTHER
+}
+
+enum CoverSource {
+  UPLOAD
+  EXTERNAL_URL
+  EXTERNAL_API
+}
+
+model Publisher {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  country     String?
+  externalIds Json?
+  editions    Edition[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Author {
+  id            String          @id @default(cuid())
+  name          String
+  bio           String?
+  externalIds   Json?
+  seriesCredits SeriesCreator[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([name])
+}
+
+model Series {
+  id            String       @id @default(cuid())
+  title         String
+  originalTitle String?
+  synopsis      String?
+  status        SeriesStatus @default(ONGOING)
+  firstYear     Int?
+  externalIds   Json?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  creators SeriesCreator[]
+  editions Edition[]
+
+  @@index([title])
+}
+
+model SeriesCreator {
+  id       String      @id @default(cuid())
+  seriesId String
+  authorId String
+  role     CreatorRole
+
+  series Series @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  author Author @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@unique([seriesId, authorId, role])
+}
+
+model Edition {
+  id            String       @id @default(cuid())
+  seriesId      String
+  publisherId   String?
+  title         String? // ex.: "Edição Definitiva" — sobrepõe o título da série na exibição, se preenchido
+  volume        String? // ex.: "Vol. 1"
+  number        String? // ex.: "#1", "Especial"
+  year          Int?
+  format        ComicFormat  @default(OTHER)
+  isbn          String?      @unique
+  pageCount     Int?
+  language      String?      @default("pt-BR")
+  synopsis      String?
+  creditsNote   String? // créditos extras específicos desta edição (ex.: tradutor)
+  coverImageUrl String?
+  coverSource   CoverSource?
+  externalIds   Json?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  series     Series       @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  publisher  Publisher?   @relation(fields: [publisherId], references: [id])
+  tags       EditionTag[]
+  userComics UserComic[]
+
+  @@index([seriesId])
+  @@index([publisherId])
+}
+
+model Tag {
+  id       String       @id @default(cuid())
+  name     String       @unique
+  slug     String       @unique
+  editions EditionTag[]
+}
+
+model EditionTag {
+  editionId String
+  tagId     String
+
+  edition Edition @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  tag     Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([editionId, tagId])
+}
+
+// A "linha da coleção pessoal": liga um usuário a uma edição específica,
+// com status de posse/leitura e avaliação — ambos pertencem ao usuário, não à edição.
+model UserComic {
+  id        String           @id @default(cuid())
+  userId    String
+  editionId String
+  status    CollectionStatus @default(WANTS)
+  rating    Float? // 0–10, passo 0.5; opcional (CHECK constraint aplicado via migration)
+  notes     String?
+  addedAt   DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  edition  Edition        @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  readings ReadingEntry[]
+
+  @@unique([userId, editionId])
+  @@index([userId, status])
+}
+
+model ReadingEntry {
+  id          String   @id @default(cuid())
+  userComicId String
+  readAt      DateTime @default(now())
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  userComic UserComic @relation(fields: [userComicId], references: [id], onDelete: Cascade)
+
+  @@index([userComicId])
+}

@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/broadsheet-454fed3d-fe18-4900-bbb1-74e792811491/styles.css">
+<script src="_ds/broadsheet-454fed3d-fe18-4900-bbb1-74e792811491/_ds_bundle.js"></script>
+<script src="./image-slot.js"></script>
+<style>
+body{margin:0}
+@keyframes gt-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+a{color:var(--color-accent)}
+a:hover{color:var(--color-accent-700)}
+</style>
+</helmet>
+
+<div style="min-height:100vh;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body);padding-bottom:96px">
+
+<nav class="nav" style="border-bottom:1px solid var(--color-divider)">
+  <span class="nav-brand" style="cursor:pointer" onClick="{{ onGoHome }}">GibiTrack</span>
+  <input class="input" type="search" placeholder="Buscar por título ou série…" value="{{ search }}" onChange="{{ onSearchChange }}" style="max-width:320px" />
+  <button type="button" class="btn btn-primary" onClick="{{ onAddClick }}" style="margin-left:auto">+ Adicionar HQ</button>
+</nav>
+
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+<div style="max-width:1400px;margin:0 auto;padding:var(--space-8) clamp(20px,5vw,64px) var(--space-6)">
+
+  <span style="display:block;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 70%, transparent);margin-bottom:8px">Seu acervo</span>
+  <h1 style="font-family:var(--font-heading);font-weight:600;font-size:clamp(32px,4vw,48px);letter-spacing:-0.02em;margin:0">Sua coleção de HQs</h1>
+
+  <div style="margin-top:var(--space-6)">
+    <hr style="height:5px;border:0;margin:0;border-top:2px solid var(--color-text);border-bottom:1px solid var(--color-text)" />
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 40px;padding:14px 0">
+      <p style="display:flex;align-items:baseline;gap:8px;margin:0;font-size:15.5px"><span>Total de HQs</span><span style="flex:1;border-bottom:1px dotted color-mix(in srgb, var(--color-text) 45%, transparent);align-self:flex-end;margin-bottom:5px"></span><span style="font-family:var(--font-heading);font-weight:600;font-size:20px;color:var(--color-accent-700)">{{ stats.total }}</span></p>
+      <p style="display:flex;align-items:baseline;gap:8px;margin:0;font-size:15.5px"><span>Tenho e li</span><span style="flex:1;border-bottom:1px dotted color-mix(in srgb, var(--color-text) 45%, transparent);align-self:flex-end;margin-bottom:5px"></span><span style="font-family:var(--font-heading);font-weight:600;font-size:20px">{{ stats.lidos }}</span></p>
+      <p style="display:flex;align-items:baseline;gap:8px;margin:0;font-size:15.5px"><span>Na lista de desejos</span><span style="flex:1;border-bottom:1px dotted color-mix(in srgb, var(--color-text) 45%, transparent);align-self:flex-end;margin-bottom:5px"></span><span style="font-family:var(--font-heading);font-weight:600;font-size:20px">{{ stats.desejos }}</span></p>
+      <p style="display:flex;align-items:baseline;gap:8px;margin:0;font-size:15.5px"><span>Nota média</span><span style="flex:1;border-bottom:1px dotted color-mix(in srgb, var(--color-text) 45%, transparent);align-self:flex-end;margin-bottom:5px"></span><span style="font-family:var(--font-heading);font-weight:600;font-size:20px">{{ stats.avg }}</span></p>
+    </div>
+    <hr style="height:0;border:0;border-top:1px solid var(--color-text);margin:0" />
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);margin-top:var(--space-6)">
+    <div class="seg">
+      <label class="seg-opt"><input type="radio" name="statusf" value="all" checked="{{ statusFilterIsAll }}" onChange="{{ onStatusFilterChange }}" /><span>Todas</span></label>
+      <label class="seg-opt"><input type="radio" name="statusf" value="tem" checked="{{ statusFilterIsTem }}" onChange="{{ onStatusFilterChange }}" /><span>Tem</span></label>
+      <label class="seg-opt"><input type="radio" name="statusf" value="deseja" checked="{{ statusFilterIsDeseja }}" onChange="{{ onStatusFilterChange }}" /><span>Deseja</span></label>
+      <label class="seg-opt"><input type="radio" name="statusf" value="lido" checked="{{ statusFilterIsLido }}" onChange="{{ onStatusFilterChange }}" /><span>Tem e leu</span></label>
+    </div>
+    <select value="{{ filterSerie }}" onChange="{{ onSerieFilterChange }}" style="min-height:36px;padding:6px 10px;font-size:13px;font-family:var(--font-body);color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:var(--radius-md)">
+      <sc-for list="{{ serieOptions }}" as="opt" hint-placeholder-count="1">
+        <option value="{{ opt.value }}">{{ opt.label }}</option>
+      </sc-for>
+    </select>
+    <select value="{{ filterEditora }}" onChange="{{ onEditoraFilterChange }}" style="min-height:36px;padding:6px 10px;font-size:13px;font-family:var(--font-body);color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:var(--radius-md)">
+      <sc-for list="{{ editoraOptions }}" as="opt" hint-placeholder-count="1">
+        <option value="{{ opt.value }}">{{ opt.label }}</option>
+      </sc-for>
+    </select>
+    <select value="{{ filterAutor }}" onChange="{{ onAutorFilterChange }}" style="min-height:36px;padding:6px 10px;font-size:13px;font-family:var(--font-body);color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:var(--radius-md)">
+      <sc-for list="{{ autorOptions }}" as="opt" hint-placeholder-count="1">
+        <option value="{{ opt.value }}">{{ opt.label }}</option>
+      </sc-for>
+    </select>
+    <select value="{{ sort }}" onChange="{{ onSortChange }}" style="min-height:36px;padding:6px 10px;font-size:13px;font-family:var(--font-body);color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:var(--radius-md);margin-left:auto">
+      <option value="title">Ordenar: Título</option>
+      <option value="rating">Ordenar: Nota</option>
+      <option value="year">Ordenar: Ano</option>
+    </select>
+  </div>
+
+  <sc-if value="{{ showLoading }}">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--space-6);margin-top:var(--space-6)">
+      <sc-for list="{{ skeletonSlots }}" as="s" hint-placeholder-count="6">
+        <div>
+          <div style="aspect-ratio:2/3;border-radius:var(--radius-md);background:var(--color-neutral-300);animation:gt-pulse 1.4s ease-in-out infinite"></div>
+          <div style="height:14px;width:80%;margin-top:10px;border-radius:2px;background:var(--color-neutral-300);animation:gt-pulse 1.4s ease-in-out infinite"></div>
+          <div style="height:11px;width:55%;margin-top:6px;border-radius:2px;background:var(--color-neutral-300);animation:gt-pulse 1.4s ease-in-out infinite"></div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showError }}">
+    <div style="max-width:440px;margin:calc(var(--space-8) * 1.5) auto 0;text-align:center">
+      <h3 style="margin:0 0 var(--space-2)">Não foi possível carregar sua coleção</h3>
+      <p style="margin:0 0 var(--space-4);font-size:14px;color:color-mix(in srgb, var(--color-text) 70%, transparent)">Algo deu errado ao buscar seus dados. Verifique sua conexão e tente novamente.</p>
+      <button type="button" class="btn btn-primary" onClick="{{ onRetry }}">Tentar novamente</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showLibraryEmpty }}">
+    <div style="max-width:460px;margin:calc(var(--space-8) * 1.5) auto 0;text-align:center">
+      <h3 style="margin:0 0 var(--space-2)">Sua estante ainda está vazia</h3>
+      <p style="margin:0 0 var(--space-4);font-size:14px;color:color-mix(in srgb, var(--color-text) 70%, transparent)">Comece a catalogar as HQs que você tem, já leu ou deseja conseguir.</p>
+      <button type="button" class="btn btn-primary" onClick="{{ onAddClick }}">+ Adicionar primeira HQ</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showFilteredEmpty }}">
+    <div style="max-width:460px;margin:calc(var(--space-8) * 1.5) auto 0;text-align:center">
+      <h3 style="margin:0 0 var(--space-2)">Nenhuma HQ encontrada</h3>
+      <p style="margin:0 0 var(--space-4);font-size:14px;color:color-mix(in srgb, var(--color-text) 70%, transparent)">Nenhum item bate com os filtros e a busca atuais.</p>
+      <button type="button" class="btn btn-secondary" onClick="{{ onClearFilters }}">Limpar filtros</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showGrid }}">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--space-6);margin-top:var(--space-6)">
+      <sc-for list="{{ viewComics }}" as="item" hint-placeholder-count="8">
+        <div style="display:flex;flex-direction:column;background:var(--color-surface);border-radius:var(--radius-md);box-shadow:var(--shadow-sm);overflow:hidden;cursor:pointer;transition:transform .15s ease, box-shadow .15s ease" style-hover="box-shadow:var(--shadow-md);transform:translateY(-4px)" onClick="{{ item.onOpen }}">
+          <div style="position:relative;aspect-ratio:2/3;background:var(--color-neutral-200)">
+            <image-slot id="{{ item.coverId }}" shape="rect" placeholder="Capa: {{ item.title }}" class="halftone" style="width:100%;height:100%"></image-slot>
+            <span class="{{ item.statusTagClass }}" style="position:absolute;top:8px;left:8px;box-shadow:var(--shadow-sm)">{{ item.statusLabel }}</span>
+            <sc-if value="{{ item.hasRating }}">
+              <span style="position:absolute;top:8px;right:8px;background:var(--color-bg);color:var(--color-accent-700);font-family:var(--font-heading);font-weight:600;font-size:12px;padding:3px 7px;border-radius:var(--radius-md);box-shadow:var(--shadow-sm)">{{ item.ratingText }}</span>
+            </sc-if>
+          </div>
+          <div style="padding:var(--space-3);display:flex;flex-direction:column;gap:4px">
+            <p class="card-title" style="margin:0">{{ item.title }}</p>
+            <p class="card-meta" style="margin:0">{{ item.series }} · #{{ item.issue }}</p>
+            <p style="margin:0;font-size:11px;color:color-mix(in srgb, var(--color-text) 55%, transparent)">{{ item.publisher }}</p>
+            <sc-if value="{{ item.hasRating }}">
+              <div style="height:3px;border-radius:2px;background:var(--color-neutral-300);margin-top:4px;overflow:hidden"><div style="height:100%;background:var(--color-accent);width:{{ item.ratingPct }}%"></div></div>
+            </sc-if>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDetails }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ hasSelectedComic }}" hint-placeholder-val="{{ false }}">
+<div style="max-width:1160px;margin:0 auto;padding:var(--space-6) clamp(20px,5vw,64px) var(--space-8)">
+  <button type="button" class="btn btn-ghost" onClick="{{ onBack }}" style="padding-left:0;margin-bottom:var(--space-4)">← Voltar</button>
+  <div style="display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:var(--space-8);align-items:start">
+    <div style="position:relative;aspect-ratio:2/3;border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-md)">
+      <image-slot id="{{ selectedComic.coverId }}" shape="rect" placeholder="Capa: {{ selectedComic.title }}" class="halftone" style="width:100%;height:100%"></image-slot>
+    </div>
+    <div>
+      <span class="{{ selectedComic.statusTagClass }}">{{ selectedComic.statusLabel }}</span>
+      <h1 style="margin:var(--space-2) 0 4px;font-family:var(--font-heading);font-weight:600;font-size:clamp(28px,3vw,40px);letter-spacing:-0.015em">{{ selectedComic.title }}</h1>
+      <p style="margin:0 0 var(--space-4);font-size:16px;color:color-mix(in srgb, var(--color-text) 70%, transparent)">{{ selectedComic.series }} · edição #{{ selectedComic.issue }}</p>
+
+      <sc-if value="{{ selectedComic.hasRating }}">
+        <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:var(--space-4)">
+          <span style="font-family:var(--font-heading);font-weight:600;font-size:36px;color:var(--color-accent-700)">{{ selectedComic.ratingText }}</span>
+          <span style="font-size:13px;color:color-mix(in srgb, var(--color-text) 60%, transparent)">/ 10</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{ selectedComic.hasNoRating }}">
+        <p style="margin:0 0 var(--space-4);font-size:13px;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Sem nota ainda</p>
+      </sc-if>
+
+      <div class="seg" style="margin-bottom:var(--space-4)">
+        <label class="seg-opt"><input type="radio" name="statusd" value="tem" checked="{{ selectedComic.isTem }}" onChange="{{ onDetailStatusChange }}" /><span>Tem</span></label>
+        <label class="seg-opt"><input type="radio" name="statusd" value="deseja" checked="{{ selectedComic.isDeseja }}" onChange="{{ onDetailStatusChange }}" /><span>Deseja</span></label>
+        <label class="seg-opt"><input type="radio" name="statusd" value="lido" checked="{{ selectedComic.isLido }}" onChange="{{ onDetailStatusChange }}" /><span>Tem e leu</span></label>
+      </div>
+
+      <p style="font-size:15px;line-height:1.6;max-width:62ch;margin:0 0 var(--space-6)">{{ selectedComic.synopsis }}</p>
+
+      <div style="padding:14px 0;border-top:1px solid var(--color-divider);border-bottom:1px solid var(--color-divider);max-width:420px">
+        <sc-for list="{{ selectedComic.facts }}" as="fact" hint-placeholder-count="5">
+          <p style="display:flex;align-items:baseline;gap:8px;margin:0;padding:4px 0;font-size:14px"><span style="color:color-mix(in srgb, var(--color-text) 65%, transparent)">{{ fact.label }}</span><span style="flex:1;border-bottom:1px dotted color-mix(in srgb, var(--color-text) 40%, transparent);align-self:flex-end;margin-bottom:4px"></span><span style="font-family:var(--font-heading);font-weight:600">{{ fact.value }}</span></p>
+        </sc-for>
+      </div>
+
+      <div style="display:flex;gap:var(--space-3);margin-top:var(--space-6)">
+        <button type="button" class="btn btn-secondary" onClick="{{ onEditClick }}">Editar</button>
+        <button type="button" class="btn btn-ghost" style="color:var(--color-accent-2-700)" onClick="{{ onDeleteClick }}">Excluir HQ</button>
+      </div>
+    </div>
+  </div>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ isForm }}" hint-placeholder-val="{{ false }}">
+<div style="max-width:1000px;margin:0 auto;padding:var(--space-6) clamp(20px,5vw,64px) var(--space-8)">
+  <button type="button" class="btn btn-ghost" onClick="{{ onFormCancel }}" style="padding-left:0;margin-bottom:var(--space-4)">← Cancelar</button>
+  <h1 style="margin:0 0 var(--space-6);font-family:var(--font-heading);font-weight:600;font-size:clamp(26px,3vw,34px)">{{ formTitle }}</h1>
+  <form onSubmit="{{ onSaveForm }}" style="display:grid;grid-template-columns:260px 1fr;gap:var(--space-8);align-items:start">
+    <div>
+      <div style="position:relative;aspect-ratio:2/3;border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-sm)">
+        <image-slot id="{{ formData.coverId }}" shape="rect" placeholder="Arraste a capa aqui" style="width:100%;height:100%"></image-slot>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:var(--space-4)">
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:var(--space-3)">
+        <div class="field"><label>Título</label><input class="input" name="title" value="{{ formData.title }}" onChange="{{ onFormFieldChange }}" placeholder="Ex: O Espectro Urbano" required="{{ true }}" /></div>
+        <div class="field"><label>Nº da edição</label><input class="input" name="issue" value="{{ formData.issue }}" onChange="{{ onFormFieldChange }}" placeholder="1" /></div>
+      </div>
+      <div class="field"><label>Série</label><input class="input" name="series" value="{{ formData.series }}" onChange="{{ onFormFieldChange }}" placeholder="Ex: O Espectro Urbano" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3)">
+        <div class="field"><label>Autor (roteiro)</label><input class="input" name="author" value="{{ formData.author }}" onChange="{{ onFormFieldChange }}" /></div>
+        <div class="field"><label>Arte</label><input class="input" name="artist" value="{{ formData.artist }}" onChange="{{ onFormFieldChange }}" /></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--space-3)">
+        <div class="field"><label>Editora</label><input class="input" name="publisher" value="{{ formData.publisher }}" onChange="{{ onFormFieldChange }}" /></div>
+        <div class="field"><label>Ano</label><input class="input" name="year" value="{{ formData.year }}" onChange="{{ onFormFieldChange }}" /></div>
+        <div class="field"><label>Páginas</label><input class="input" name="pages" value="{{ formData.pages }}" onChange="{{ onFormFieldChange }}" /></div>
+      </div>
+
+      <div class="field">
+        <label>Status</label>
+        <div class="seg">
+          <label class="seg-opt"><input type="radio" name="statusform" value="tem" checked="{{ formStatusIsTem }}" onChange="{{ onFormStatusChange }}" /><span>Tem</span></label>
+          <label class="seg-opt"><input type="radio" name="statusform" value="deseja" checked="{{ formStatusIsDeseja }}" onChange="{{ onFormStatusChange }}" /><span>Deseja</span></label>
+          <label class="seg-opt"><input type="radio" name="statusform" value="lido" checked="{{ formStatusIsLido }}" onChange="{{ onFormStatusChange }}" /><span>Tem e leu</span></label>
+        </div>
+      </div>
+
+      <div class="field" style="max-width:180px"><label>Nota (opcional, 0–10)</label><input class="input" type="number" min="0" max="10" step="0.5" name="rating" value="{{ formData.rating }}" onChange="{{ onFormFieldChange }}" placeholder="—" /></div>
+
+      <div class="field"><label>Sinopse</label><textarea class="input" name="synopsis" value="{{ formData.synopsis }}" onChange="{{ onFormFieldChange }}" placeholder="Do que se trata esta edição?"></textarea></div>
+
+      <div style="display:flex;gap:var(--space-3);margin-top:var(--space-2)">
+        <button type="submit" class="btn btn-primary">Salvar HQ</button>
+        <button type="button" class="btn btn-secondary" onClick="{{ onFormCancel }}">Cancelar</button>
+        <sc-if value="{{ isEditMode }}">
+          <button type="button" class="btn btn-ghost" style="color:var(--color-accent-2-700);margin-left:auto" onClick="{{ onDeleteFromForm }}">Excluir HQ</button>
+        </sc-if>
+      </div>
+    </div>
+  </form>
+</div>
+</sc-if>
+
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+<div style="position:fixed;left:16px;bottom:16px;display:flex;align-items:center;gap:8px;background:var(--color-bg);padding:6px 8px;border-radius:var(--radius-md);box-shadow:var(--shadow-md);z-index:20">
+  <span style="font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Ver estado</span>
+  <span class="{{ demoNormalClass }}" style="cursor:pointer" onClick="{{ onDemoNormal }}">Normal</span>
+  <span class="{{ demoEmptyClass }}" style="cursor:pointer" onClick="{{ onDemoEmpty }}">Vazio</span>
+  <span class="{{ demoLoadingClass }}" style="cursor:pointer" onClick="{{ onDemoLoading }}">Carregando</span>
+  <span class="{{ demoErrorClass }}" style="cursor:pointer" onClick="{{ onDemoError }}">Erro</span>
+</div>
+</sc-if>
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const STATUS_LABEL = { tem: 'Tem', deseja: 'Deseja', lido: 'Tem e leu' };
+const STATUS_TAG_CLASS = { tem: 'tag tag-neutral', deseja: 'tag tag-outline', lido: 'tag tag-accent' };
+
+const SEED_COMICS = [
+  { id: 'c1', title: 'Sentinela de Aço #1', series: 'Sentinela de Aço', issue: 1, author: 'Renata Souza', artist: 'Bruno Katz', publisher: 'Vetor Comics', year: 2019, pages: 32, status: 'lido', rating: 9.0, synopsis: 'A origem do herói que jurou proteger a cidade de Marmara depois de perder tudo em um acidente na fundição.' },
+  { id: 'c2', title: 'Sentinela de Aço #4', series: 'Sentinela de Aço', issue: 4, author: 'Renata Souza', artist: 'Bruno Katz', publisher: 'Vetor Comics', year: 2019, pages: 28, status: 'lido', rating: 8.5, synopsis: 'O primeiro confronto contra a Guilda de Ferro revela rachaduras na armadura do Sentinela.' },
+  { id: 'c3', title: 'Sentinela de Aço #12', series: 'Sentinela de Aço', issue: 12, author: 'Renata Souza', artist: 'Iuri Prado', publisher: 'Vetor Comics', year: 2021, pages: 30, status: 'tem', rating: null, synopsis: 'Um arco de transição com nova arte, ainda não lido.' },
+  { id: 'c4', title: 'Sentinela de Aço Especial: Origem', series: 'Sentinela de Aço', issue: 0, author: 'Renata Souza', artist: 'Bruno Katz', publisher: 'Vetor Comics', year: 2024, pages: 48, status: 'deseja', rating: null, synopsis: 'Edição especial recontando a origem com arte remasterizada.' },
+  { id: 'c5', title: 'Fúria Violeta #3', series: 'Fúria Violeta', issue: 3, author: 'Camila Reis', artist: 'Iuri Prado', publisher: 'Nébula Press', year: 2020, pages: 24, status: 'lido', rating: 7.5, synopsis: 'A justiceira encara a máfia do porto em uma noite que muda tudo.' },
+  { id: 'c6', title: 'Fúria Violeta #7', series: 'Fúria Violeta', issue: 7, author: 'Camila Reis', artist: 'Iuri Prado', publisher: 'Nébula Press', year: 2022, pages: 26, status: 'deseja', rating: null, synopsis: 'Ainda não conseguido — o arco final da primeira temporada.' },
+  { id: 'c7', title: 'O Espectro Urbano #1', series: 'O Espectro Urbano', issue: 1, author: 'Diego Farias', artist: 'Bruno Katz', publisher: 'Vetor Comics', year: 2018, pages: 30, status: 'lido', rating: 9.5, synopsis: 'Um detetive morto retorna como espectro para resolver o próprio assassinato.' },
+  { id: 'c8', title: 'O Espectro Urbano #2', series: 'O Espectro Urbano', issue: 2, author: 'Diego Farias', artist: 'Bruno Katz', publisher: 'Vetor Comics', year: 2018, pages: 30, status: 'tem', rating: null, synopsis: 'A investigação avança e o Espectro descobre um segundo corpo.' },
+  { id: 'c9', title: 'O Espectro Urbano #15', series: 'O Espectro Urbano', issue: 15, author: 'Diego Farias', artist: 'Marcos Vidal', publisher: 'Vetor Comics', year: 2023, pages: 32, status: 'deseja', rating: null, synopsis: 'Novo arco com troca de arte-finalista.' },
+  { id: 'c10', title: 'Guardiã Solar #5', series: 'Guardiã Solar', issue: 5, author: 'Renata Souza', artist: 'Marcos Vidal', publisher: 'Aurora Studios', year: 2020, pages: 28, status: 'lido', rating: 8.0, synopsis: 'A guardiã enfrenta um eclipse que ameaça apagar seus poderes para sempre.' },
+  { id: 'c11', title: 'Guardiã Solar #9', series: 'Guardiã Solar', issue: 9, author: 'Renata Souza', artist: 'Marcos Vidal', publisher: 'Aurora Studios', year: 2021, pages: 28, status: 'tem', rating: null, synopsis: 'Ainda na pilha de leitura.' },
+  { id: 'c12', title: 'Legião Prisma #1', series: 'Legião Prisma', issue: 1, author: 'Camila Reis', artist: 'Bruno Katz', publisher: 'Nébula Press', year: 2022, pages: 40, status: 'deseja', rating: null, synopsis: 'Sete heróis, uma cor cada, e um inimigo que absorve luz.' },
+  { id: 'c13', title: 'Nictálope #1', series: 'Nictálope', issue: 1, author: 'Diego Farias', artist: 'Iuri Prado', publisher: 'Vetor Comics', year: 2017, pages: 26, status: 'lido', rating: 6.5, synopsis: 'Um vigilante que só enxerga no escuro protege os becos de Marmara.' },
+  { id: 'c14', title: 'Nictálope #2', series: 'Nictálope', issue: 2, author: 'Diego Farias', artist: 'Iuri Prado', publisher: 'Vetor Comics', year: 2017, pages: 26, status: 'tem', rating: null, synopsis: 'Um antigo aliado se revela um inimigo.' }
+];
+
+function blankFormData(id) {
+  return { id, coverId: 'cover-' + id, title: '', series: '', issue: '', author: '', artist: '', publisher: '', year: '', pages: '', status: 'tem', rating: '', synopsis: '' };
+}
+
+class Component extends DCLogic {
+  state = {
+    screen: 'home',
+    selectedId: null,
+    formMode: 'add',
+    formData: blankFormData('new-0'),
+    demoState: 'normal',
+    search: '',
+    filterStatus: 'all',
+    filterSerie: 'all',
+    filterEditora: 'all',
+    filterAutor: 'all',
+    sort: 'title',
+    comics: SEED_COMICS.slice()
+  };
+
+  uniqueOptions(field, allLabel) {
+    const seen = new Set();
+    const opts = [{ value: 'all', label: allLabel }];
+    this.state.comics.forEach(c => {
+      if (!seen.has(c[field])) { seen.add(c[field]); opts.push({ value: c[field], label: c[field] }); }
+    });
+    return opts;
+  }
+
+  buildViewComic(c) {
+    return {
+      ...c,
+      statusLabel: STATUS_LABEL[c.status],
+      statusTagClass: STATUS_TAG_CLASS[c.status],
+      hasRating: c.rating != null,
+      hasNoRating: c.rating == null,
+      ratingText: c.rating != null ? c.rating.toFixed(1) : '',
+      ratingPct: c.rating != null ? c.rating * 10 : 0,
+      onOpen: () => this.openDetails(c.id)
+    };
+  }
+
+  openDetails(id) { window.scrollTo(0, 0); this.setState({ screen: 'details', selectedId: id }); }
+  goHome() { window.scrollTo(0, 0); this.setState({ screen: 'home' }); }
+  openAddForm() {
+    const id = 'new-' + Date.now();
+    window.scrollTo(0, 0);
+    this.setState({ screen: 'form', formMode: 'add', formData: blankFormData(id) });
+  }
+  openEditForm(id) {
+    const c = this.state.comics.find(x => x.id === id);
+    if (!c) return;
+    window.scrollTo(0, 0);
+    this.setState({ screen: 'form', formMode: 'edit', formData: { ...c, coverId: 'cover-' + c.id, rating: c.rating != null ? String(c.rating) : '' } });
+  }
+
+  saveForm(e) {
+    e.preventDefault();
+    const f = this.state.formData;
+    if (!f.title || !f.title.trim()) return;
+    const comic = {
+      id: f.id, coverId: f.coverId,
+      title: f.title.trim(), series: (f.series || f.title).trim(),
+      issue: parseInt(f.issue, 10) || 0,
+      author: f.author || '—', artist: f.artist || '—', publisher: f.publisher || '—',
+      year: parseInt(f.year, 10) || null, pages: parseInt(f.pages, 10) || null,
+      status: f.status, rating: f.rating !== '' && f.rating != null ? parseFloat(f.rating) : null,
+      synopsis: f.synopsis || ''
+    };
+    this.setState(s => {
+      const exists = s.comics.some(c => c.id === comic.id);
+      const comics = exists ? s.comics.map(c => c.id === comic.id ? comic : c) : [...s.comics, comic];
+      return { comics, screen: 'details', selectedId: comic.id };
+    });
+  }
+
+  deleteComic(id) {
+    if (!window.confirm('Remover esta HQ da coleção?')) return;
+    this.setState(s => ({ comics: s.comics.filter(c => c.id !== id), screen: 'home' }));
+  }
+
+  renderVals() {
+    const s = this.state;
+    const search = s.search.trim().toLowerCase();
+
+    let list = s.comics.filter(c =>
+      (search === '' || c.title.toLowerCase().includes(search) || c.series.toLowerCase().includes(search)) &&
+      (s.filterStatus === 'all' || c.status === s.filterStatus) &&
+      (s.filterSerie === 'all' || c.series === s.filterSerie) &&
+      (s.filterEditora === 'all' || c.publisher === s.filterEditora) &&
+      (s.filterAutor === 'all' || c.author === s.filterAutor)
+    );
+    if (s.sort === 'title') list = list.slice().sort((a, b) => a.title.localeCompare(b.title));
+    else if (s.sort === 'rating') list = list.slice().sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1));
+    else if (s.sort === 'year') list = list.slice().sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
+
+    const rated = s.comics.filter(c => c.rating != null);
+    const avg = rated.length ? (rated.reduce((sum, c) => sum + c.rating, 0) / rated.length).toFixed(1) : '—';
+
+    const forcedEmptyLibrary = s.demoState === 'empty';
+    const realLibraryEmpty = s.comics.length === 0;
+    const showLibraryEmpty = s.demoState === 'normal' ? realLibraryEmpty : forcedEmptyLibrary;
+    const showLoading = s.demoState === 'loading';
+    const showError = s.demoState === 'error';
+    const showFilteredEmpty = !showLoading && !showError && !showLibraryEmpty && list.length === 0;
+    const showGrid = !showLoading && !showError && !showLibraryEmpty && !showFilteredEmpty;
+
+    const selected = s.comics.find(c => c.id === s.selectedId) || null;
+    const selectedComic = selected ? {
+      ...this.buildViewComic(selected),
+      isTem: selected.status === 'tem', isDeseja: selected.status === 'deseja', isLido: selected.status === 'lido',
+      facts: [
+        { label: 'Autor', value: selected.author },
+        { label: 'Arte', value: selected.artist },
+        { label: 'Editora', value: selected.publisher },
+        { label: 'Ano', value: selected.year || '—' },
+        { label: 'Páginas', value: selected.pages || '—' }
+      ]
+    } : null;
+
+    const f = s.formData;
+
+    return {
+      isHome: s.screen === 'home', isDetails: s.screen === 'details', isForm: s.screen === 'form',
+      search: s.search,
+      onSearchChange: (e) => this.setState({ search: e.target.value }),
+      onGoHome: () => this.goHome(),
+      onAddClick: () => this.openAddForm(),
+      onBack: () => this.goHome(),
+      onRetry: () => this.setState({ demoState: 'normal' }),
+      onClearFilters: () => this.setState({ search: '', filterStatus: 'all', filterSerie: 'all', filterEditora: 'all', filterAutor: 'all' }),
+
+      stats: { total: s.comics.length, lidos: s.comics.filter(c => c.status === 'lido').length, desejos: s.comics.filter(c => c.status === 'deseja').length, avg },
+
+      statusFilterIsAll: s.filterStatus === 'all', statusFilterIsTem: s.filterStatus === 'tem', statusFilterIsDeseja: s.filterStatus === 'deseja', statusFilterIsLido: s.filterStatus === 'lido',
+      onStatusFilterChange: (e) => this.setState({ filterStatus: e.target.value }),
+      filterSerie: s.filterSerie, filterEditora: s.filterEditora, filterAutor: s.filterAutor, sort: s.sort,
+      serieOptions: this.uniqueOptions('series', 'Todas as séries'),
+      editoraOptions: this.uniqueOptions('publisher', 'Todas as editoras'),
+      autorOptions: this.uniqueOptions('author', 'Todos os autores'),
+      onSerieFilterChange: (e) => this.setState({ filterSerie: e.target.value }),
+      onEditoraFilterChange: (e) => this.setState({ filterEditora: e.target.value }),
+      onAutorFilterChange: (e) => this.setState({ filterAutor: e.target.value }),
+      onSortChange: (e) => this.setState({ sort: e.target.value }),
+
+      showLoading, showError, showLibraryEmpty, showFilteredEmpty, showGrid,
+      skeletonSlots: [1, 2, 3, 4, 5, 6],
+      viewComics: list.map(c => this.buildViewComic(c)),
+
+      demoNormalClass: 'tag ' + (s.demoState === 'normal' ? 'tag-accent' : 'tag-outline'),
+      demoEmptyClass: 'tag ' + (s.demoState === 'empty' ? 'tag-accent' : 'tag-outline'),
+      demoLoadingClass: 'tag ' + (s.demoState === 'loading' ? 'tag-accent' : 'tag-outline'),
+      demoErrorClass: 'tag ' + (s.demoState === 'error' ? 'tag-accent' : 'tag-outline'),
+      onDemoNormal: () => this.setState({ demoState: 'normal' }),
+      onDemoEmpty: () => this.setState({ demoState: 'empty' }),
+      onDemoLoading: () => this.setState({ demoState: 'loading' }),
+      onDemoError: () => this.setState({ demoState: 'error' }),
+
+      hasSelectedComic: !!selectedComic, selectedComic,
+      onDetailStatusChange: (e) => { const id = s.selectedId; const status = e.target.value; this.setState(st => ({ comics: st.comics.map(c => c.id === id ? { ...c, status } : c) })); },
+      onEditClick: () => this.openEditForm(s.selectedId),
+      onDeleteClick: () => this.deleteComic(s.selectedId),
+
+      formTitle: s.formMode === 'add' ? 'Adicionar nova HQ' : 'Editar HQ',
+      formData: f,
+      isEditMode: s.formMode === 'edit',
+      onFormFieldChange: (e) => { const name = e.target.name; const value = e.target.value; this.setState(st => ({ formData: { ...st.formData, [name]: value } })); },
+      formStatusIsTem: f.status === 'tem', formStatusIsDeseja: f.status === 'deseja', formStatusIsLido: f.status === 'lido',
+      onFormStatusChange: (e) => { const status = e.target.value; this.setState(st => ({ formData: { ...st.formData, status } })); },
+      onSaveForm: (e) => this.saveForm(e),
+      onFormCancel: () => { if (s.formMode === 'edit') this.setState({ screen: 'details' }); else this.goHome(); },
+      onDeleteFromForm: () => this.deleteComic(f.id)
+    };
+  }
+}
+
+</script>
+</body>
+</html>

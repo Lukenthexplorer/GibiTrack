@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { mkdir, writeFile, unlink } from "node:fs/promises";
+import { put, del } from "@vercel/blob";
 
 /**
- * Small storage abstraction for uploaded cover images. Swapping the local
- * disk driver for an S3/R2 driver later only means implementing this
- * interface again — nothing else in the app depends on where files live.
+ * Small storage abstraction for uploaded cover images. Swapping drivers
+ * (local disk in dev, Vercel Blob in production) only means picking a
+ * different implementation of this interface — nothing else in the app
+ * depends on where files actually live.
  */
 export interface StorageDriver {
   save(buffer: Buffer, extension: string): Promise<{ url: string }>;
@@ -31,4 +33,23 @@ class LocalDiskStorageDriver implements StorageDriver {
   }
 }
 
-export const storage: StorageDriver = new LocalDiskStorageDriver();
+// Vercel's serverless functions don't have a writable/persistent local
+// filesystem, so covers uploaded in production go to Vercel Blob instead.
+// Authenticates automatically via Vercel's OIDC token when deployed
+// (BLOB_STORE_ID is set by the dashboard "Connect Project" step) — no
+// BLOB_READ_WRITE_TOKEN needed.
+class VercelBlobStorageDriver implements StorageDriver {
+  async save(buffer: Buffer, extension: string): Promise<{ url: string }> {
+    const filename = `covers/${randomUUID()}${extension}`;
+    const blob = await put(filename, buffer, { access: "public", addRandomSuffix: false });
+    return { url: blob.url };
+  }
+
+  async delete(url: string): Promise<void> {
+    await del(url).catch(() => {});
+  }
+}
+
+export const storage: StorageDriver = process.env.VERCEL
+  ? new VercelBlobStorageDriver()
+  : new LocalDiskStorageDriver();

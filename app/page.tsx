@@ -2,6 +2,7 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { Nav } from "@/components/Nav";
 import { ComicCard } from "@/components/ComicCard";
+import { AutoSubmitForm } from "@/components/AutoSubmitForm";
 import {
   computeStats,
   filterAndSortComics,
@@ -89,11 +90,7 @@ export default async function HomePage(props: PageProps<"/">) {
           <hr style={{ height: 0, border: 0, borderTop: "1px solid var(--color-text)", margin: 0 }} />
         </div>
 
-        <form
-          action="/"
-          method="GET"
-          style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--space-3)", marginTop: "var(--space-6)" }}
-        >
+        <AutoSubmitForm action="/">
           {q && <input type="hidden" name="q" value={q} />}
           <div className="seg">
             {[
@@ -138,8 +135,7 @@ export default async function HomePage(props: PageProps<"/">) {
             <option value="rating">Ordenar: Nota</option>
             <option value="year">Ordenar: Ano</option>
           </select>
-          <button type="submit" className="btn btn-secondary">Aplicar</button>
-        </form>
+        </AutoSubmitForm>
 
         {stats.total === 0 && (
           <div style={{ maxWidth: 460, margin: "calc(var(--space-8) * 1.5) auto 0", textAlign: "center" }}>

@@ -95,6 +95,10 @@ export function ComicForm({
               <input className="input" id="artist" name="artist" list="author-options" defaultValue={initial.artist ?? ""} />
             </div>
           </div>
+          <p style={{ margin: "-8px 0 0", fontSize: 12, color: "color-mix(in srgb, var(--color-text) 55%, transparent)" }}>
+            Autor e arte pertencem à série &ldquo;{initial.series || initial.title || "esta obra"}&rdquo; — mudar aqui atualiza
+            todas as edições dessa série, não só esta.
+          </p>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "var(--space-3)" }}>
             <div className="field">

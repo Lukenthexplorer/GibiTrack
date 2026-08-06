@@ -80,6 +80,17 @@ model Authenticator {
   @@id([userId, credentialID])
 }
 
+// Failed login attempts, for basic brute-force lockout. Rows older than the
+// lockout window are meaningless noise but are left for a future cleanup
+// job rather than deleted eagerly on every check.
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  email     String
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+}
+
 // ─── Domínio: catálogo de HQs ────────────────────────────────────────────────
 
 enum CollectionStatus {

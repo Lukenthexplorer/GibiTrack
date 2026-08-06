@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { Nav } from "@/components/Nav";
 import { StatusSegmentedControl } from "@/components/StatusSegmentedControl";
 import { DeleteComicButton } from "@/components/DeleteComicButton";
+import { ReadingHistory } from "@/components/ReadingHistory";
 import { prisma } from "@/lib/prisma";
 import { FORMAT_LABEL, STATUS_LABEL, STATUS_TAG_CLASS, formatRating } from "@/lib/format";
 
@@ -64,7 +65,8 @@ export default async function ComicDetailPage(props: PageProps<"/hq/[id]">) {
             <span className={STATUS_TAG_CLASS[userComic.status]}>{STATUS_LABEL[userComic.status]}</span>
             <h1 style={{ margin: "var(--space-2) 0 4px", fontSize: "clamp(28px,3vw,40px)" }}>{title}</h1>
             <p style={{ margin: "0 0 var(--space-4)", fontSize: 16, color: "color-mix(in srgb, var(--color-text) 70%, transparent)" }}>
-              {edition.series.title}{edition.number ? ` · edição #${edition.number}` : ""}
+              <Link href={`/series/${edition.seriesId}`}>{edition.series.title}</Link>
+              {edition.number ? ` · edição #${edition.number}` : ""}
             </p>
 
             {userComic.rating != null ? (
@@ -98,16 +100,10 @@ export default async function ComicDetailPage(props: PageProps<"/hq/[id]">) {
               ))}
             </div>
 
-            {userComic.readings.length > 0 && (
-              <div style={{ marginTop: "var(--space-6)" }}>
-                <h6>Histórico de leitura</h6>
-                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14 }}>
-                  {userComic.readings.map((r) => (
-                    <li key={r.id}>{new Date(r.readAt).toLocaleDateString("pt-BR")}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            <ReadingHistory
+              userComicId={userComic.id}
+              entries={userComic.readings.map((r) => ({ id: r.id, readAt: r.readAt.toISOString() }))}
+            />
 
             <div style={{ display: "flex", gap: "var(--space-3)", marginTop: "var(--space-6)" }}>
               <Link href={`/hq/${edition.id}/editar`} className="btn btn-secondary">Editar</Link>

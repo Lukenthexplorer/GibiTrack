@@ -19,6 +19,9 @@ export function Nav({ search }: { search?: string }) {
       <Link href="/hq/novo" className="btn btn-primary" style={{ marginLeft: "auto" }}>
         + Adicionar HQ
       </Link>
+      <Link href="/perfil" className="btn btn-ghost" style={{ fontSize: 14 }}>
+        Perfil
+      </Link>
       <form action={signOutAction}>
         <button type="submit" className="btn btn-ghost" style={{ fontSize: 14 }}>
           Sair

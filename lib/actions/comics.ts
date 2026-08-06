@@ -159,3 +159,33 @@ export async function setStatusAction(userComicId: string, status: CollectionSta
   revalidatePath("/");
   revalidatePath(`/hq/${current.editionId}`);
 }
+
+export async function addReadingEntryAction(userComicId: string, formData: FormData) {
+  const userId = await requireUserId();
+  const current = await prisma.userComic.findUnique({ where: { id: userComicId } });
+  if (!current || current.userId !== userId) throw new Error("Item não encontrado.");
+
+  const rawDate = formData.get("readAt");
+  const readAt = typeof rawDate === "string" && rawDate ? new Date(`${rawDate}T12:00:00`) : new Date();
+
+  await prisma.readingEntry.create({ data: { userComicId, readAt } });
+
+  if (current.status !== "OWNS_READ") {
+    await prisma.userComic.update({ where: { id: userComicId }, data: { status: "OWNS_READ" } });
+  }
+
+  revalidatePath(`/hq/${current.editionId}`);
+  revalidatePath("/");
+}
+
+export async function deleteReadingEntryAction(readingEntryId: string) {
+  const userId = await requireUserId();
+  const entry = await prisma.readingEntry.findUnique({
+    where: { id: readingEntryId },
+    include: { userComic: true },
+  });
+  if (!entry || entry.userComic.userId !== userId) throw new Error("Entrada não encontrada.");
+
+  await prisma.readingEntry.delete({ where: { id: readingEntryId } });
+  revalidatePath(`/hq/${entry.userComic.editionId}`);
+}

@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { auth } from "@/auth";
@@ -13,24 +12,32 @@ async function requireUserId() {
   return session.user.id;
 }
 
-export async function updateProfileAction(formData: FormData) {
+export type ProfileFormState = { error?: string; success?: string } | null;
+
+export async function updateProfileAction(
+  _prevState: ProfileFormState,
+  formData: FormData,
+): Promise<ProfileFormState> {
   const userId = await requireUserId();
   const parsed = updateProfileSchema.safeParse({ username: formData.get("username") });
   if (!parsed.success) {
-    redirect("/perfil?error=invalid_username");
+    return { error: "Nome de usuário inválido (3-24 caracteres, letras minúsculas/números/_/-, começando com uma letra)." };
   }
 
   const existing = await prisma.user.findUnique({ where: { username: parsed.data.username } });
   if (existing && existing.id !== userId) {
-    redirect("/perfil?error=username_in_use");
+    return { error: "Esse nome de usuário já está em uso." };
   }
 
   await prisma.user.update({ where: { id: userId }, data: { username: parsed.data.username } });
   revalidatePath("/perfil");
-  redirect("/perfil?saved=username");
+  return { success: "Nome de usuário atualizado." };
 }
 
-export async function updatePasswordAction(formData: FormData) {
+export async function updatePasswordAction(
+  _prevState: ProfileFormState,
+  formData: FormData,
+): Promise<ProfileFormState> {
   const userId = await requireUserId();
   const parsed = updatePasswordSchema.safeParse({
     currentPassword: formData.get("currentPassword"),
@@ -38,16 +45,16 @@ export async function updatePasswordAction(formData: FormData) {
     confirmPassword: formData.get("confirmPassword"),
   });
   if (!parsed.success) {
-    redirect("/perfil?error=invalid_password");
+    return { error: "Confira os campos de senha (mínimo 8 caracteres, e as duas precisam ser iguais)." };
   }
 
   const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user?.passwordHash) redirect("/perfil?error=invalid_password");
+  if (!user?.passwordHash) return { error: "Não foi possível verificar a senha atual." };
 
   const matches = await bcrypt.compare(parsed.data.currentPassword, user.passwordHash);
-  if (!matches) redirect("/perfil?error=wrong_current_password");
+  if (!matches) return { error: "Senha atual incorreta." };
 
   const passwordHash = await bcrypt.hash(parsed.data.newPassword, 10);
   await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
-  redirect("/perfil?saved=password");
+  return { success: "Senha atualizada." };
 }

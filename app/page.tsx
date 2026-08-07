@@ -15,6 +15,8 @@ function asString(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
+const PAGE_SIZE = 60;
+
 export default async function HomePage(props: PageProps<"/">) {
   const session = await auth();
   const searchParams = await props.searchParams;
@@ -27,6 +29,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const tag = asString(searchParams.tag) ?? "all";
   const minRating = asString(searchParams.minRating) ?? "all";
   const sort = asString(searchParams.sort) ?? "title";
+  const page = Math.max(1, Number(asString(searchParams.page)) || 1);
 
   const comics = await getUserComics(session!.user.id);
   const stats = computeStats(comics);
@@ -40,6 +43,25 @@ export default async function HomePage(props: PageProps<"/">) {
     minRating: minRating === "all" ? undefined : minRating,
     sort,
   });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  function pageHref(targetPage: number) {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (status !== "all") params.set("status", status);
+    if (series !== "all") params.set("series", series);
+    if (publisher !== "all") params.set("publisher", publisher);
+    if (author !== "all") params.set("author", author);
+    if (tag !== "all") params.set("tag", tag);
+    if (minRating !== "all") params.set("minRating", minRating);
+    if (sort !== "title") params.set("sort", sort);
+    if (targetPage > 1) params.set("page", String(targetPage));
+    const qs = params.toString();
+    return qs ? `/?${qs}` : "/";
+  }
 
   const seriesOptions = uniqueOptions(comics, "seriesTitle");
   const publisherOptions = uniqueOptions(comics, "publisherName");
@@ -159,10 +181,11 @@ export default async function HomePage(props: PageProps<"/">) {
 
         {filtered.length > 0 && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(180px,1fr))", gap: "var(--space-6)", marginTop: "var(--space-6)" }}>
-            {filtered.map((comic) => (
+            {pageItems.map((comic) => (
               <ComicCard
                 key={comic.userComicId}
                 comic={{
+                  userComicId: comic.userComicId,
                   editionId: comic.editionId,
                   title: comic.title,
                   seriesTitle: comic.seriesTitle,
@@ -174,6 +197,24 @@ export default async function HomePage(props: PageProps<"/">) {
                 }}
               />
             ))}
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-4)", marginTop: "var(--space-8)" }}>
+            {currentPage > 1 ? (
+              <Link href={pageHref(currentPage - 1)} className="btn btn-secondary">← Anterior</Link>
+            ) : (
+              <span className="btn btn-secondary" aria-disabled style={{ opacity: 0.45, pointerEvents: "none" }}>← Anterior</span>
+            )}
+            <span style={{ fontSize: 13, color: "color-mix(in srgb, var(--color-text) 65%, transparent)" }}>
+              Página {currentPage} de {totalPages}
+            </span>
+            {currentPage < totalPages ? (
+              <Link href={pageHref(currentPage + 1)} className="btn btn-secondary">Próxima →</Link>
+            ) : (
+              <span className="btn btn-secondary" aria-disabled style={{ opacity: 0.45, pointerEvents: "none" }}>Próxima →</span>
+            )}
           </div>
         )}
       </div>

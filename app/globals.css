@@ -160,16 +160,54 @@ textarea.input { min-height: 90px; resize: vertical; }
 
 /* — tags — */
 .tag { display: inline-flex; align-items: center; font-size: 11px; letter-spacing: 0.02em; padding: 3px 10px; border-radius: calc(var(--radius-md) * 0.75); }
+/* Reset native <button> chrome for tags that are actually buttons (e.g.
+   QuickStatusTag). Same specificity as .tag-accent/-neutral/-outline below
+   and declared first, so their background/border still win the cascade —
+   this only clears the parts none of them set (font, margin, base border). */
+.tag-button-reset { font: inherit; letter-spacing: inherit; margin: 0; border: 0; background: none; cursor: pointer; }
 .tag-accent { background: var(--color-accent-100); color: var(--color-accent-800); }
 .tag-accent-2 { background: var(--color-accent-2-100); color: var(--color-accent-2-800); }
 .tag-neutral { background: var(--color-neutral-100); color: var(--color-neutral-800); }
 .tag-outline { border: 1px solid var(--color-accent); color: var(--color-accent); }
 
 /* — navigation — */
-.nav { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); }
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); padding: var(--space-3) var(--space-4); }
 .nav-brand { font-family: var(--font-heading); font-weight: var(--font-heading-weight); font-size: 18px; margin-right: auto; }
 .nav a { color: inherit; text-decoration: none; font-size: 14px; }
 .nav a:hover, .nav a[aria-current='page'] { color: var(--color-accent); }
+.nav-search { flex: 1 1 200px; max-width: 320px; }
+@media (max-width: 640px) {
+  .nav-search { order: 4; flex-basis: 100%; max-width: none; }
+}
+
+/* — account menu (nav dropdown) — */
+.account-menu { position: relative; }
+.account-menu-panel {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; min-width: 160px;
+  display: flex; flex-direction: column; padding: var(--space-1);
+  background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-md);
+}
+.account-menu-panel a, .account-menu-panel button {
+  display: block; width: 100%; text-align: left; padding: 8px 10px; font-size: 14px;
+  background: transparent; border: none; border-radius: var(--radius-sm); cursor: pointer;
+  font-family: var(--font-body); color: var(--color-text);
+}
+.account-menu-panel a:hover, .account-menu-panel button:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+
+/* — responsive form/detail grids — */
+.grid-2fr-1fr { display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-3); }
+.grid-1fr-1fr { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.grid-1fr-1fr-1fr { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-3); }
+.grid-1fr-2fr { display: grid; grid-template-columns: 1fr 2fr; gap: var(--space-3); }
+.form-media-layout { display: grid; grid-template-columns: 260px 1fr; gap: var(--space-8); align-items: start; }
+.detail-media-layout { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: var(--space-8); align-items: start; }
+
+@media (max-width: 640px) {
+  .grid-2fr-1fr, .grid-1fr-1fr, .grid-1fr-1fr-1fr, .grid-1fr-2fr,
+  .form-media-layout, .detail-media-layout {
+    grid-template-columns: 1fr;
+  }
+}
 
 /* — dialog — */
 .dialog-backdrop { position: fixed; inset: 0; display: grid; place-items: center; padding: var(--space-4); background: color-mix(in srgb, var(--color-neutral-900) 50%, transparent); z-index: 50; }
@@ -199,20 +237,23 @@ textarea.input { min-height: 90px; resize: vertical; }
 
 /* — comic card (biblioteca grid) — */
 .comic-card {
-  display: flex; flex-direction: column; background: var(--color-surface);
+  position: relative; display: flex; flex-direction: column; background: var(--color-surface);
   border-radius: var(--radius-md); box-shadow: var(--shadow-sm); overflow: hidden;
-  text-decoration: none; color: inherit; cursor: pointer;
   transition: transform .15s ease, box-shadow .15s ease;
 }
 .comic-card:hover { box-shadow: var(--shadow-md); transform: translateY(-4px); }
+/* Stretched-link pattern: an invisible link covers the whole card so the card
+   reads as one click target, while QuickStatusTag (a real <button>) sits above
+   it (z-index) and stops propagation — buttons can't be nested inside <a>. */
+.comic-card-link-overlay { position: absolute; inset: 0; z-index: 1; }
 .comic-card .comic-card-cover { position: relative; aspect-ratio: 2 / 3; background: var(--color-neutral-200); }
 .comic-card .comic-card-cover img { width: 100%; height: 100%; object-fit: cover; }
 .comic-card-rating-pill {
-  position: absolute; top: 8px; right: 8px; background: var(--color-bg); color: var(--color-accent-700);
+  position: absolute; top: 8px; right: 8px; z-index: 2; background: var(--color-bg); color: var(--color-accent-700);
   font-family: var(--font-heading); font-weight: 600; font-size: 12px; padding: 3px 7px;
   border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
 }
-.comic-card-status { position: absolute; top: 8px; left: 8px; box-shadow: var(--shadow-sm); }
+.comic-card-status { position: absolute; top: 8px; left: 8px; z-index: 2; box-shadow: var(--shadow-sm); }
 .comic-card-body { padding: var(--space-3); display: flex; flex-direction: column; gap: 4px; }
 .comic-card-rating-bar { height: 3px; border-radius: 2px; background: var(--color-neutral-300); margin-top: 4px; overflow: hidden; }
 .comic-card-rating-bar > span { display: block; height: 100%; background: var(--color-accent); }

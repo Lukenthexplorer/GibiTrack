@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { signOutAction } from "@/lib/actions/auth";
+import { AccountMenu } from "@/components/AccountMenu";
 
 export function Nav({ search }: { search?: string }) {
   return (
@@ -7,7 +7,7 @@ export function Nav({ search }: { search?: string }) {
       <Link href="/" className="nav-brand" style={{ textDecoration: "none", color: "inherit" }}>
         GibiTrack
       </Link>
-      <form action="/" method="GET" style={{ maxWidth: 320, width: "100%" }}>
+      <form action="/" method="GET" className="nav-search">
         <input
           className="input"
           type="search"
@@ -19,14 +19,7 @@ export function Nav({ search }: { search?: string }) {
       <Link href="/hq/novo" className="btn btn-primary" style={{ marginLeft: "auto" }}>
         + Adicionar HQ
       </Link>
-      <Link href="/perfil" className="btn btn-ghost" style={{ fontSize: 14 }}>
-        Perfil
-      </Link>
-      <form action={signOutAction}>
-        <button type="submit" className="btn btn-ghost" style={{ fontSize: 14 }}>
-          Sair
-        </button>
-      </form>
+      <AccountMenu />
     </nav>
   );
 }

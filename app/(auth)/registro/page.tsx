@@ -1,17 +1,17 @@
+"use client";
+
+import { useActionState, useState } from "react";
 import Link from "next/link";
-import { registerAction } from "@/lib/actions/auth";
+import { registerAction, type AuthFormState } from "@/lib/actions/auth";
 
-const ERROR_MESSAGES: Record<string, string> = {
-  invalid:
-    "Confira os campos: nome de usuário (3-24 caracteres, letras minúsculas/números/_/-), email válido e senha com ao menos 8 caracteres.",
-  email_in_use: "Já existe uma conta com esse email.",
-  username_in_use: "Esse nome de usuário já está em uso.",
-};
+const initialState: AuthFormState = null;
 
-export default async function RegisterPage(props: PageProps<"/registro">) {
-  const searchParams = await props.searchParams;
-  const errorParam = typeof searchParams?.error === "string" ? searchParams.error : undefined;
-  const errorMessage = errorParam ? ERROR_MESSAGES[errorParam] : undefined;
+export default function RegisterPage() {
+  const [state, formAction, isPending] = useActionState(registerAction, initialState);
+  // Controlled so username/email survive React's automatic form reset after
+  // the action resolves (password is left uncontrolled — fine to clear).
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
@@ -44,13 +44,13 @@ export default async function RegisterPage(props: PageProps<"/registro">) {
             Criar conta
           </h1>
 
-          {errorMessage && (
+          {state?.error && (
             <p style={{ fontSize: 13, color: "var(--color-accent-2-700)", marginBottom: "var(--space-3)" }}>
-              {errorMessage}
+              {state.error}
             </p>
           )}
 
-          <form action={registerAction} style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+          <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
             <div className="field">
               <label htmlFor="username">Nome de usuário</label>
               <input
@@ -61,19 +61,31 @@ export default async function RegisterPage(props: PageProps<"/registro">) {
                 required
                 minLength={3}
                 maxLength={24}
-                pattern="[A-Za-z][A-Za-z0-9_-]*"
                 placeholder="seu_usuario"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
               />
             </div>
             <div className="field">
               <label htmlFor="email">Email</label>
-              <input className="input" id="email" name="email" type="email" required placeholder="voce@email.com" />
+              <input
+                className="input"
+                id="email"
+                name="email"
+                type="email"
+                required
+                placeholder="voce@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </div>
             <div className="field">
               <label htmlFor="password">Senha</label>
               <input className="input" id="password" name="password" type="password" required minLength={8} />
             </div>
-            <button type="submit" className="btn btn-primary btn-block">Criar conta</button>
+            <button type="submit" className="btn btn-primary btn-block" disabled={isPending}>
+              {isPending ? "Criando…" : "Criar conta"}
+            </button>
           </form>
 
           <p style={{ marginTop: "var(--space-4)", fontSize: 14 }}>

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { CollectionStatus } from "@/generated/prisma/enums";
-import { STATUS_LABEL, STATUS_TAG_CLASS, formatRating } from "@/lib/format";
+import { formatRating } from "@/lib/format";
+import { QuickStatusTag } from "@/components/QuickStatusTag";
 
 export interface ComicCardData {
+  userComicId: string;
   editionId: string;
   title: string;
   seriesTitle: string;
@@ -15,7 +17,12 @@ export interface ComicCardData {
 
 export function ComicCard({ comic }: { comic: ComicCardData }) {
   return (
-    <Link href={`/hq/${comic.editionId}`} className="comic-card">
+    <div className="comic-card">
+      <Link
+        href={`/hq/${comic.editionId}`}
+        className="comic-card-link-overlay"
+        aria-label={`${comic.title}, ${comic.seriesTitle}`}
+      />
       <div className="comic-card-cover">
         {comic.coverImageUrl ? (
           <img src={comic.coverImageUrl} alt={`Capa: ${comic.title}`} className="halftone" />
@@ -37,9 +44,7 @@ export function ComicCard({ comic }: { comic: ComicCardData }) {
             Capa: {comic.title}
           </div>
         )}
-        <span className={`${STATUS_TAG_CLASS[comic.status]} comic-card-status`}>
-          {STATUS_LABEL[comic.status]}
-        </span>
+        <QuickStatusTag userComicId={comic.userComicId} status={comic.status} />
         {comic.rating != null && (
           <span className="comic-card-rating-pill">{formatRating(comic.rating)}</span>
         )}
@@ -61,6 +66,6 @@ export function ComicCard({ comic }: { comic: ComicCardData }) {
           </div>
         )}
       </div>
-    </Link>
+    </div>
   );
 }

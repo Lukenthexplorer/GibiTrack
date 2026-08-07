@@ -73,6 +73,7 @@ export default async function SeriesPage(props: PageProps<"/series/[id]">) {
               <ComicCard
                 key={comic.userComicId}
                 comic={{
+                  userComicId: comic.userComicId,
                   editionId: comic.editionId,
                   title: comic.title,
                   seriesTitle: comic.seriesTitle,

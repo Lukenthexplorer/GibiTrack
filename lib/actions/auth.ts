@@ -1,19 +1,20 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { loginSchema, registerSchema } from "@/lib/validators/auth";
 
-export async function loginAction(formData: FormData) {
+export type AuthFormState = { error: string } | null;
+
+export async function loginAction(_prevState: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
   });
   if (!parsed.success) {
-    redirect("/login?error=invalid");
+    return { error: "Informe um email válido e a senha." };
   }
 
   try {
@@ -24,20 +25,24 @@ export async function loginAction(formData: FormData) {
     });
   } catch (error) {
     if (error instanceof AuthError) {
-      redirect("/login?error=invalid");
+      return { error: "Email ou senha incorretos." };
     }
     throw error;
   }
+  return null;
 }
 
-export async function registerAction(formData: FormData) {
+export async function registerAction(_prevState: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const parsed = registerSchema.safeParse({
     username: formData.get("username"),
     email: formData.get("email"),
     password: formData.get("password"),
   });
   if (!parsed.success) {
-    redirect("/registro?error=invalid");
+    return {
+      error:
+        "Confira os campos: nome de usuário (3-24 caracteres, letras minúsculas/números/_/-), email válido e senha com ao menos 8 caracteres.",
+    };
   }
 
   const [existingEmail, existingUsername] = await Promise.all([
@@ -45,10 +50,10 @@ export async function registerAction(formData: FormData) {
     prisma.user.findUnique({ where: { username: parsed.data.username } }),
   ]);
   if (existingEmail) {
-    redirect("/registro?error=email_in_use");
+    return { error: "Já existe uma conta com esse email." };
   }
   if (existingUsername) {
-    redirect("/registro?error=username_in_use");
+    return { error: "Esse nome de usuário já está em uso." };
   }
 
   const passwordHash = await bcrypt.hash(parsed.data.password, 10);
@@ -64,10 +69,11 @@ export async function registerAction(formData: FormData) {
     });
   } catch (error) {
     if (error instanceof AuthError) {
-      redirect("/login");
+      return { error: "Conta criada, mas não foi possível entrar automaticamente. Tente fazer login." };
     }
     throw error;
   }
+  return null;
 }
 
 export async function signOutAction() {

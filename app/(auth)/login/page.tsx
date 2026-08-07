@@ -1,9 +1,16 @@
-import Link from "next/link";
-import { loginAction } from "@/lib/actions/auth";
+"use client";
 
-export default async function LoginPage(props: PageProps<"/login">) {
-  const searchParams = await props.searchParams;
-  const hasError = searchParams?.error === "invalid";
+import { useActionState, useState } from "react";
+import Link from "next/link";
+import { loginAction, type AuthFormState } from "@/lib/actions/auth";
+
+const initialState: AuthFormState = null;
+
+export default function LoginPage() {
+  const [state, formAction, isPending] = useActionState(loginAction, initialState);
+  // Controlled so the email survives React's automatic form reset after the
+  // action resolves (password is left uncontrolled — fine to clear on error).
+  const [email, setEmail] = useState("");
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
@@ -36,22 +43,33 @@ export default async function LoginPage(props: PageProps<"/login">) {
             Entrar no GibiTrack
           </h1>
 
-          {hasError && (
+          {state?.error && (
             <p style={{ fontSize: 13, color: "var(--color-accent-2-700)", marginBottom: "var(--space-3)" }}>
-              Email ou senha incorretos.
+              {state.error}
             </p>
           )}
 
-          <form action={loginAction} style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+          <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
             <div className="field">
               <label htmlFor="email">Email</label>
-              <input className="input" id="email" name="email" type="email" required placeholder="voce@email.com" />
+              <input
+                className="input"
+                id="email"
+                name="email"
+                type="email"
+                required
+                placeholder="voce@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </div>
             <div className="field">
               <label htmlFor="password">Senha</label>
               <input className="input" id="password" name="password" type="password" required />
             </div>
-            <button type="submit" className="btn btn-primary btn-block">Entrar</button>
+            <button type="submit" className="btn btn-primary btn-block" disabled={isPending}>
+              {isPending ? "Entrando…" : "Entrar"}
+            </button>
           </form>
 
           <p style={{ marginTop: "var(--space-4)", fontSize: 14 }}>

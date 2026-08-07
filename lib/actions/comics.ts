@@ -71,15 +71,18 @@ async function syncEditionTags(editionId: string, rawTags: string | undefined) {
   }
 }
 
-export async function upsertComicAction(formData: FormData) {
+export type ComicFormState = { error: string } | null;
+
+export async function upsertComicAction(
+  _prevState: ComicFormState,
+  formData: FormData,
+): Promise<ComicFormState> {
   const userId = await requireUserId();
 
   const raw = Object.fromEntries(formData.entries());
   const parsed = comicFormSchema.safeParse(raw);
   if (!parsed.success) {
-    const editionId = typeof raw.editionId === "string" ? raw.editionId : "";
-    const target = editionId ? `/hq/${editionId}/editar` : "/hq/novo";
-    redirect(`${target}?error=invalid`);
+    return { error: "Confira os campos: título é obrigatório, e nota/ano/páginas precisam ser números válidos." };
   }
 
   const values: ComicFormValues = parsed.data;

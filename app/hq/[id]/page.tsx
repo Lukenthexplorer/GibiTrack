@@ -47,7 +47,7 @@ export default async function ComicDetailPage(props: PageProps<"/hq/[id]">) {
         <Link href="/" className="btn btn-ghost" style={{ paddingLeft: 0, marginBottom: "var(--space-4)" }}>
           ← Voltar
         </Link>
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(240px,320px) 1fr", gap: "var(--space-8)", alignItems: "start" }}>
+        <div className="detail-media-layout">
           <div style={{ position: "relative", aspectRatio: "2/3", borderRadius: "var(--radius-md)", overflow: "hidden", boxShadow: "var(--shadow-md)" }}>
             {edition.coverImageUrl ? (
               <img src={edition.coverImageUrl} alt={`Capa: ${title}`} className="halftone" style={{ width: "100%", height: "100%", objectFit: "cover" }} />

@@ -46,7 +46,7 @@ async function main() {
   await prisma.user.upsert({
     where: { email: demoEmail },
     update: {},
-    create: { email: demoEmail, name: "Leitor Demo", passwordHash: demoPassword },
+    create: { email: demoEmail, username: "leitor_demo", passwordHash: demoPassword },
   });
 
   console.log("Seed concluído. Login de teste: demo@gibitrack.app / gibitrack123");

@@ -37,17 +37,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
-        return { id: user.id, name: user.name, email: user.email, image: user.image };
+        return { id: user.id, username: user.username, email: user.email, image: user.image };
       },
     }),
   ],
   callbacks: {
     jwt({ token, user }) {
-      if (user) token.sub = user.id;
+      if (user) {
+        token.sub = user.id;
+        if (user.username) token.username = user.username;
+      }
       return token;
     },
     session({ session, token }) {
       if (session.user && token.sub) session.user.id = token.sub;
+      const username = token.username;
+      if (session.user && typeof username === "string") session.user.username = username;
       return session;
     },
   },

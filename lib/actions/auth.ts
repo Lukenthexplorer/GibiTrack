@@ -32,7 +32,7 @@ export async function loginAction(formData: FormData) {
 
 export async function registerAction(formData: FormData) {
   const parsed = registerSchema.safeParse({
-    name: formData.get("name"),
+    username: formData.get("username"),
     email: formData.get("email"),
     password: formData.get("password"),
   });
@@ -40,14 +40,20 @@ export async function registerAction(formData: FormData) {
     redirect("/registro?error=invalid");
   }
 
-  const existing = await prisma.user.findUnique({ where: { email: parsed.data.email } });
-  if (existing) {
+  const [existingEmail, existingUsername] = await Promise.all([
+    prisma.user.findUnique({ where: { email: parsed.data.email } }),
+    prisma.user.findUnique({ where: { username: parsed.data.username } }),
+  ]);
+  if (existingEmail) {
     redirect("/registro?error=email_in_use");
+  }
+  if (existingUsername) {
+    redirect("/registro?error=username_in_use");
   }
 
   const passwordHash = await bcrypt.hash(parsed.data.password, 10);
   await prisma.user.create({
-    data: { name: parsed.data.name, email: parsed.data.email, passwordHash },
+    data: { username: parsed.data.username, email: parsed.data.email, passwordHash },
   });
 
   try {

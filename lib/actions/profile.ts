@@ -15,14 +15,19 @@ async function requireUserId() {
 
 export async function updateProfileAction(formData: FormData) {
   const userId = await requireUserId();
-  const parsed = updateProfileSchema.safeParse({ name: formData.get("name") });
+  const parsed = updateProfileSchema.safeParse({ username: formData.get("username") });
   if (!parsed.success) {
-    redirect("/perfil?error=invalid_name");
+    redirect("/perfil?error=invalid_username");
   }
 
-  await prisma.user.update({ where: { id: userId }, data: { name: parsed.data.name } });
+  const existing = await prisma.user.findUnique({ where: { username: parsed.data.username } });
+  if (existing && existing.id !== userId) {
+    redirect("/perfil?error=username_in_use");
+  }
+
+  await prisma.user.update({ where: { id: userId }, data: { username: parsed.data.username } });
   revalidatePath("/perfil");
-  redirect("/perfil?saved=name");
+  redirect("/perfil?saved=username");
 }
 
 export async function updatePasswordAction(formData: FormData) {

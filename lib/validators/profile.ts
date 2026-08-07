@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { usernameSchema } from "@/lib/validators/auth";
 
 export const updateProfileSchema = z.object({
-  name: z.string().trim().min(1, "Informe seu nome"),
+  username: usernameSchema,
 });
 
 export const updatePasswordSchema = z
